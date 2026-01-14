@@ -1,0 +1,144 @@
+import React, { useState } from "react";
+
+export default function App() {
+  const [mode, setMode] = useState("coach"); // coach | client
+  const [showDetails, setShowDetails] = useState(false);
+  const [peptides, setPeptides] = useState([]);
+
+  const [form, setForm] = useState({
+    name: "",
+    alias: "",
+    vialMg: "",
+    reconstitutionMl: "",
+    injectionMg: "",
+    frequency: "Daily",
+    cycleWeeks: "",
+    startDate: "",
+    timeOfDay: "AM",
+    notes: ""
+  });
+
+  const addPeptide = () => {
+    if (!form.name) return;
+    setPeptides([...peptides, { ...form, id: Date.now() }]);
+    setForm({
+      name: "",
+      alias: "",
+      vialMg: "",
+      reconstitutionMl: "",
+      injectionMg: "",
+      frequency: "Daily",
+      cycleWeeks: "",
+      startDate: "",
+      timeOfDay: "AM",
+      notes: ""
+    });
+  };
+
+  const deletePeptide = (id) => {
+    setPeptides(peptides.filter(p => p.id !== id));
+  };
+
+  const calculateUnits = (vialMg, reconstitutionMl, injectionMg) => {
+    if (!vialMg || !reconstitutionMl || !injectionMg) return "—";
+    const mgPerMl = vialMg / reconstitutionMl;
+    const mlPerInjection = injectionMg / mgPerMl;
+    return (mlPerInjection * 100).toFixed(1);
+  };
+
+  const calculateEndDate = (startDate, cycleWeeks) => {
+    if (!startDate || !cycleWeeks) return "—";
+    const start = new Date(startDate);
+    start.setDate(start.getDate() + cycleWeeks * 7);
+    return start.toLocaleDateString();
+  };
+
+  const sensitiveVisible = mode === "coach" || showDetails;
+
+  return (
+    <div style={{ maxWidth: 600, margin: "0 auto", padding: 16, fontFamily: "Arial, sans-serif" }}>
+      <h1>Omnia Wellness</h1>
+      <p style={{ color: "#666" }}>Whole Health. One Vision.</p>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <button onClick={() => setMode(mode === "coach" ? "client" : "coach")}>
+          {mode === "coach" ? "Switch to Client Mode" : "Switch to Coach Mode"}
+        </button>
+
+        {mode === "client" && (
+          <button onClick={() => setShowDetails(!showDetails)}>
+            {showDetails ? "Hide Details" : "Show Details"}
+          </button>
+        )}
+      </div>
+
+      {mode === "coach" && (
+        <div style={{ border: "1px solid #ccc", padding: 12, marginBottom: 20 }}>
+          <h3>Add Peptide</h3>
+
+          <input placeholder="Peptide Name" value={form.name}
+            onChange={e => setForm({ ...form, name: e.target.value })} />
+
+          <input placeholder="Client Alias"
+            value={form.alias}
+            onChange={e => setForm({ ...form, alias: e.target.value })} />
+
+          <input type="number" placeholder="Vial Size (mg)"
+            value={form.vialMg}
+            onChange={e => setForm({ ...form, vialMg: e.target.value })} />
+
+          <input type="number" placeholder="Reconstitution (ml)"
+            value={form.reconstitutionMl}
+            onChange={e => setForm({ ...form, reconstitutionMl: e.target.value })} />
+
+          <input type="number" placeholder="Injection Amount (mg)"
+            value={form.injectionMg}
+            onChange={e => setForm({ ...form, injectionMg: e.target.value })} />
+
+          <input type="number" placeholder="Cycle Length (weeks)"
+            value={form.cycleWeeks}
+            onChange={e => setForm({ ...form, cycleWeeks: e.target.value })} />
+
+          <input type="date"
+            value={form.startDate}
+            onChange={e => setForm({ ...form, startDate: e.target.value })} />
+
+          <input placeholder="Notes"
+            value={form.notes}
+            onChange={e => setForm({ ...form, notes: e.target.value })} />
+
+          <button onClick={addPeptide} style={{ marginTop: 8 }}>
+            Add Peptide
+          </button>
+        </div>
+      )}
+
+      {peptides.map(p => (
+        <div key={p.id} style={{ border: "1px solid #ddd", padding: 12, marginBottom: 12 }}>
+          <strong>{mode === "client" && p.alias ? p.alias : p.name}</strong>
+          <p>{p.frequency} • {p.timeOfDay}</p>
+          <p>Cycle Ends: {calculateEndDate(p.startDate, p.cycleWeeks)}</p>
+
+          {sensitiveVisible && (
+            <>
+              <p>Vial: {p.vialMg} mg</p>
+              <p>Reconstitution: {p.reconstitutionMl} ml</p>
+              <p>Injection: {p.injectionMg} mg</p>
+              <p><strong>Units:</strong> {calculateUnits(p.vialMg, p.reconstitutionMl, p.injectionMg)}</p>
+            </>
+          )}
+
+          {mode === "coach" && (
+            <button onClick={() => deletePeptide(p.id)}>
+              Delete
+            </button>
+          )}
+        </div>
+      ))}
+
+      <p style={{ fontSize: 12, color: "#999", marginTop: 24 }}>
+        Educational tracking tool only • Not medical advice • Research-use tracking
+      </p>
+    </div>
+  );
+}
